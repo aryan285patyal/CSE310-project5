@@ -17,8 +17,8 @@ typedef graph* graphpointer;
 graphpointer createGraph(int n);
 void destroyGraph(graphpointer graphToDestroy);
 
-void insertDirectedEdge(graphpointer theGraph, int edgeIndex, int start, int end, double weight, int flag);
-void insertUndirectedEdge(graphpointer theGraph, int edgeIndex, int start, int end, double weight, int flag);
+void insertDirectedEdge(graphpointer theGraph, int edgeIndex, int startVertexIndex, int endVertexIndex, double edgeWeight, int adjacencyFlag);
+void insertUndirectedEdge(graphpointer theGraph, int edgeIndex, int startVertexIndex, int endVertexIndex, double edgeWeight, int adjacencyFlag);
 
 void printAdjacencyLists(graphpointer theGraph);
 
