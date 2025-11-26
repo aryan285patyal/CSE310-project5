@@ -19,6 +19,7 @@ void destroyHeap(heapPointer heapToDestroy);
 int isHeapEmpty(heapPointer heapToCheck);
 void insertHeap(heapPointer heapInHeap, vertexPointer vertexToInsert);
 vertexPointer extractMin(heapPointer heap);
+
 void decreaseKey(heapPointer heap, int position, double newKey);
 
 #endif

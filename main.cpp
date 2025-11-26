@@ -89,7 +89,110 @@ int main(int argc, char* argv[]){
 
     fclose(fp);
 
-    printAdjacencyLists(G);
+    // One heap and one stack reused for all Dijkstra runs
+    heapPointer heap = createHeap(numberOfVertex);
+    stackPointer pathStack = createStack(numberOfVertex);
+
+    // Initialize "last path computation" state in util.cpp
+    resetLastComputation();
+
+    while (true)
+    {
+        instruction inst = readInstruction();
+
+        if (inst.type == eof) break;
+        if (inst.type == stop) break;
+
+        int s = inst.s;
+        int t = inst.t;
+
+        switch (inst.type) {
+
+        case printAdj:
+            printAdjacencyLists(G);
+            break;
+
+         case singlePair:
+            // range check
+            if (s < 1 || s > numberOfVertex ||
+                t < 1 || t > numberOfVertex) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            singlePairDijkstra(G, s, t, heap);
+            recordSinglePairComputation(s, t);
+            break;
+
+        case singleSource:
+            // range check
+            if (s < 1 || s > numberOfVertex) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            singleSourceDijkstra(G, s, heap);
+            recordSingleSourceComputation(s);
+            break;
+
+        case printPath:
+            // range check
+            if (s < 1 || s > numberOfVertex ||
+                t < 1 || t > numberOfVertex) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            // must have run some path computation
+            if (!hasAnyPathComputation()) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            // must match the most recent computation
+            if (!printPathMatchesLastComputation(s, t)) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            printShortestPath(G, s, t, pathStack);
+            break;
+
+        case printLength:
+            // range check
+            if (s < 1 || s > numberOfVertex ||
+                t < 1 || t > numberOfVertex) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            // must have run some path computation
+            if (!hasAnyPathComputation()) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            // must match the most recent computation
+            if (!printPathMatchesLastComputation(s, t)) {
+                fprintf(stderr, "Invalid instruction.\n");
+                break;
+            }
+
+            printShortestPathLength(G, s, t);
+            break;
+
+        case invalid:
+            // readInstruction already wrote "Invalid instruction."
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    destroyStack(pathStack);
+    destroyHeap(heap);
     destroyGraph(G);
+
     return 0;
 }

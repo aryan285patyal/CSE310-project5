@@ -3,6 +3,7 @@
 #include "graph.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cfloat>
 
 /**
  * first we create a new edge object and allocate it to the memory
@@ -204,4 +205,162 @@ void printAdjacencyLists(graphpointer g) {
 
         printf("\n");
     }
+}
+
+static void runDijkstra(graphpointer theGraph, int dijStart, int dijStop, heapPointer theHeap){
+    // no graph or heap
+    if (!theGraph || !theHeap) return;
+
+    // the start point is greater than numberOfVeritcesInGraph or the start is less tha 1
+    int numberOfVerticesInGraph = theGraph->numberOfVertices;
+    if (dijStart < 1 || dijStart > numberOfVerticesInGraph) return;
+
+    // change the values of all the vertices in the arrayVertexPointers to the default undiscovered
+    // only keepin the ID of vertex intact
+    for(int indexInVertexArray = 1; indexInVertexArray <= numberOfVerticesInGraph; indexInVertexArray++){
+        vertexPointer currentVertex = theGraph -> arrayVertexPointers[indexInVertexArray];
+
+        if(!currentVertex) continue; ///////////////////////
+
+        currentVertex->key = DBL_MAX; // setting the key to infinity
+        currentVertex->prev_index = -1;
+        currentVertex->state = undiscovered;
+        currentVertex->position = -1;
+    }
+
+    // reseting the heap
+    theHeap->current_size = 0;
+
+    //the starting vertex initial
+    vertexPointer sourceVertex = theGraph->arrayVertexPointers[dijStart]; // because the index of the start vertex will be it's id 
+    if(!sourceVertex)return;
+    sourceVertex->key = 0.0; // the starting vertex has distance 0- to itself
+
+    //making the min heap wieth the vertex index(its id) as teh parmeter for the minheap
+    for(int posInArrayVertex = 1; posInArrayVertex < numberOfVerticesInGraph; posInArrayVertex ++){
+        vertexPointer currentVertex = theGraph->arrayVertexPointers[posInArrayVertex];
+        if(currentVertex) insertHeap(theHeap, currentVertex);
+    }
+
+    // now performing Dijkstra
+    while(!isHeapEmpty(theHeap)){
+        vertexPointer vertexFrom = extractMin(theHeap); //getting the vertex with the smallest id
+        if(!vertexFrom)break;
+        if(vertexFrom->key == DBL_MAX)break; //the remaining vertexare not reachable
+
+        vertexFrom->state = done; //////////////////////////
+
+        // stopping early if single pair
+        if(dijStop != -1 && vertexFrom->index == dijStop)break; // we have reached the target
+
+        edgePointer edgeFromCurrentVertex = theGraph->arrayAdjacenctEdgesPointers[vertexFrom->index];
+        while(edgeFromCurrentVertex){
+            int NeighbourVertexIndex = edgeFromCurrentVertex->end;
+            vertexPointer neighbourVertex = theGraph->arrayVertexPointers[NeighbourVertexIndex];
+
+            if(neighbourVertex && neighbourVertex->key > vertexFrom->key + edgeFromCurrentVertex->weight){
+                double newKey = vertexFrom->key + edgeFromCurrentVertex->weight;
+                decreaseKey(theHeap, neighbourVertex->position, newKey);
+                neighbourVertex->prev_index = vertexFrom->index;
+            }
+            edgeFromCurrentVertex = edgeFromCurrentVertex->nextEdge;
+        }
+    }
+}
+
+
+void singlePairDijkstra(graphpointer theGraph,int dijStart,int dijTarget,heapPointer heap) {
+    if (!theGraph || !heap) return;
+
+    int n = theGraph->numberOfVertices;
+    if (dijStart < 1 || dijStart > n || dijTarget < 1 || dijTarget > n) {
+        return;
+    }
+
+    runDijkstra(theGraph, dijStart, dijTarget, heap);
+}
+
+void singleSourceDijkstra(graphpointer theGraph,int dijStart,heapPointer heap) {
+    if (!theGraph || !heap) return;
+
+    runDijkstra(theGraph, dijStart, -1, heap);  // no early stop
+}
+
+void printShortestPath(graphpointer theGraph,int dijStart,int dijTarget,stackPointer pathStack) {
+    if (!theGraph || !pathStack) return;
+
+    int n = theGraph->numberOfVertices;
+    if (dijStart < 1 || dijStart > n || dijTarget < 1 || dijTarget > n) {
+        // main/util should flag invalid instruction; we just return
+        return;
+    }
+
+    vertexPointer dest = theGraph->arrayVertexPointers[dijTarget];
+    if (!dest) return;
+
+    // Check reachability: DBL_MAX means unreachable
+    if (dest->key == DBL_MAX) {
+        printf("There is no path from %d to %d.\n", dijStart, dijTarget);
+        return;
+    }
+
+    // Reconstruct path using prev_index chain, pushing onto stack
+    int currentIndex = dijTarget;
+
+    while (true) {
+        pushStack(pathStack, currentIndex);
+        if (currentIndex == dijStart) break;
+
+        vertexPointer v = theGraph->arrayVertexPointers[currentIndex];
+        if (!v || v->prev_index == -1) {
+            // no valid path after all
+            while (!isStackEmpty(pathStack)) {
+                popStack(pathStack);
+            }
+            printf("There is no path from %d to %d.\n", dijStart, dijTarget);
+            return;
+        }
+        currentIndex = v->prev_index;
+    }
+
+    printf("The shortest path from %d to %d is:\n", dijStart, dijTarget);
+
+    int first = 1;
+    while (!isStackEmpty(pathStack)) {
+        int idx = popStack(pathStack);
+        vertexPointer v = theGraph->arrayVertexPointers[idx];
+
+        if (!first) {
+            printf("-->");
+        }
+        if (v) {
+            printf("[%d: %4.2lf]", v->index, v->key);
+        }
+        first = 0;
+    }
+    printf(".\n");
+}
+
+void printShortestPathLength(graphpointer theGraph,
+                             int dijStart,
+                             int dijTarget) {
+    if (!theGraph) return;
+
+    int n = theGraph->numberOfVertices;
+    if (dijStart < 1 || dijStart > n || dijTarget < 1 || dijTarget > n) {
+     /////////////////////
+     //printf("")
+        return;
+    }
+
+    vertexPointer dest = theGraph->arrayVertexPointers[dijTarget];
+    if (!dest) return;
+
+    if (dest->key == DBL_MAX) {
+        printf("There is no path from %d to %d.\n", dijStart, dijTarget);
+        return;
+    }
+
+    printf("The length of the shortest path from %d to %d is: %4.2lf.\n",
+           dijStart, dijTarget, dest->key);
 }

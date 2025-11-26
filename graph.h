@@ -4,6 +4,8 @@
 #define GRAPH_H
 
 #include "data_structures.h"
+#include "heap.h"
+#include "stack.h"
 
 typedef struct graphType{
     int numberOfVertices;
@@ -22,4 +24,10 @@ void insertUndirectedEdge(graphpointer theGraph, int edgeIndex, int startVertexI
 
 void printAdjacencyLists(graphpointer theGraph);
 
+void singlePairDijkstra(graphpointer theGraph,int dijStart,int dijTarget,heapPointer heap);
+
+void printShortestPath(graphpointer theGraph,int dijStart,int dijTarget,stackPointer pathStack);
+
+void singleSourceDijkstra(graphpointer theGraph,int dijStart,heapPointer heap);
+void printShortestPathLength(graphpointer theGraph,int dijStart,int dijTarget);  
 #endif
